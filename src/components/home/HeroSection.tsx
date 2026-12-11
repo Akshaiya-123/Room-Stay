@@ -9,7 +9,7 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative flex min-h-[88vh] lg:min-h-[92vh] w-full items-end overflow-hidden bg-forest pt-28 pb-20 sm:pb-28 lg:pb-36"
+      className="relative flex min-h-[82svh] sm:min-h-[86svh] lg:min-h-[90svh] w-full items-end overflow-hidden bg-forest pt-28 pb-20 sm:pb-24 lg:pb-32"
     >
       {/* Full-bleed Munnar landscape photography */}
       <div className="absolute inset-0 z-0">

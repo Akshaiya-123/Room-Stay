@@ -8,7 +8,7 @@ export function LocationSection() {
   return (
     <section
       id="location"
-      className="py-20 sm:py-28 bg-white border-t border-forest/10"
+      className="scroll-mt-24 py-20 sm:py-28 bg-white border-t border-forest/10"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">

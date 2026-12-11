@@ -10,28 +10,30 @@ import {
   BookingState,
   BookingStep,
   GuestDetails,
+  calculateCapacityStatus,
   getLocalDateString,
   parseLocalDate,
+  validateStayDetails,
 } from "@/lib/booking-utils";
 
-const STORAGE_KEY = "mist_moss_booking_progress_v1";
+const STORAGE_KEY = "mist_moss_booking_progress_v2";
 const STORAGE_EVENT = "mist-moss-booking-storage";
 
 interface PersistedTripState {
+  hasConfirmedDates: boolean;
   checkIn: string;
   checkOut: string;
   adults: number;
   children: number;
-  requestedRooms: number;
   selectedRooms: Record<string, number>;
 }
 
 const DEFAULT_PERSISTED: PersistedTripState = {
+  hasConfirmedDates: false,
   checkIn: getLocalDateString(1),
   checkOut: getLocalDateString(3),
   adults: 2,
   children: 0,
-  requestedRooms: 1,
   selectedRooms: {},
 };
 
@@ -60,6 +62,7 @@ function parseSnapshot(raw: string | null): PersistedTripState {
       parsedOut.getTime() > parsedIn.getTime();
 
     return {
+      hasConfirmedDates: Boolean(parsed.hasConfirmedDates),
       checkIn: validDates ? parsed.checkIn! : DEFAULT_PERSISTED.checkIn,
       checkOut: validDates ? parsed.checkOut! : DEFAULT_PERSISTED.checkOut,
       adults:
@@ -70,10 +73,6 @@ function parseSnapshot(raw: string | null): PersistedTripState {
         typeof parsed.children === "number" && parsed.children >= 0
           ? parsed.children
           : DEFAULT_PERSISTED.children,
-      requestedRooms:
-        typeof parsed.requestedRooms === "number" && parsed.requestedRooms >= 1
-          ? parsed.requestedRooms
-          : DEFAULT_PERSISTED.requestedRooms,
       selectedRooms:
         parsed.selectedRooms && typeof parsed.selectedRooms === "object"
           ? parsed.selectedRooms
@@ -131,10 +130,10 @@ interface BookingContextValue {
     checkOut?: string;
     adults?: number;
     children?: number;
-    requestedRooms?: number;
+    hasConfirmedDates?: boolean;
   }) => void;
   setRoomQuantity: (roomId: string, quantity: number) => void;
-  selectRoomForBooking: (roomId: string, quantity?: number) => void;
+  bookRoomDirectly: (roomId: string, quantity?: number) => BookingStep;
   updateGuestDetails: (patch: Partial<GuestDetails>) => void;
   setHasReviewedEnquiry: (checked: boolean) => void;
   resetBooking: () => void;
@@ -163,11 +162,11 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
 
   const state: BookingState = {
     currentStep,
+    hasConfirmedDates: tripState.hasConfirmedDates,
     checkIn: tripState.checkIn,
     checkOut: tripState.checkOut,
     adults: tripState.adults,
     children: tripState.children,
-    requestedRooms: tripState.requestedRooms,
     selectedRooms: tripState.selectedRooms,
     guestDetails,
     hasReviewedEnquiry,
@@ -178,7 +177,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     checkOut?: string;
     adults?: number;
     children?: number;
-    requestedRooms?: number;
+    hasConfirmedDates?: boolean;
   }) => {
     const current = getStorageSnapshot();
     writeStorageSnapshot({
@@ -196,18 +195,14 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     } else {
       nextRooms[roomId] = safeQty;
     }
-    const totalRoomsCount = Object.values(nextRooms).reduce(
-      (acc, val) => acc + val,
-      0
-    );
     writeStorageSnapshot({
       ...current,
       selectedRooms: nextRooms,
-      requestedRooms: Math.max(1, totalRoomsCount || current.requestedRooms),
     });
   };
 
-  const selectRoomForBooking = (roomId: string, quantity = 1) => {
+  // Selects room and routes to the smartest next step for the user
+  const bookRoomDirectly = (roomId: string, quantity = 1): BookingStep => {
     const current = getStorageSnapshot();
     const existingQty = current.selectedRooms[roomId] || 0;
     const nextQty = existingQty > 0 ? existingQty : Math.max(1, quantity);
@@ -215,16 +210,35 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       ...current.selectedRooms,
       [roomId]: nextQty,
     };
-    const totalRoomsCount = Object.values(nextRooms).reduce(
-      (acc, val) => acc + val,
-      0
-    );
+
     writeStorageSnapshot({
       ...current,
       selectedRooms: nextRooms,
-      requestedRooms: Math.max(1, totalRoomsCount),
     });
-    setCurrentStep(2);
+
+    const stayValid = validateStayDetails(
+      current.checkIn,
+      current.checkOut,
+      current.adults,
+      current.children
+    ).valid;
+    const capacityValid = calculateCapacityStatus(
+      nextRooms,
+      current.adults,
+      current.children
+    ).isValid;
+
+    let targetStep: BookingStep = 1;
+    if (!current.hasConfirmedDates || !stayValid) {
+      targetStep = 1;
+    } else if (!capacityValid) {
+      targetStep = 2;
+    } else {
+      targetStep = 3;
+    }
+
+    setCurrentStep(targetStep);
+    return targetStep;
   };
 
   const updateGuestDetails = (patch: Partial<GuestDetails>) => {
@@ -256,7 +270,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
         setCurrentStep,
         updateStayDetails,
         setRoomQuantity,
-        selectRoomForBooking,
+        bookRoomDirectly,
         updateGuestDetails,
         setHasReviewedEnquiry,
         resetBooking,

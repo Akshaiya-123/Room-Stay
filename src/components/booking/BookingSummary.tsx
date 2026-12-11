@@ -1,19 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Users, BedDouble, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  CalendarDays,
+  Users,
+  BedDouble,
+  ChevronDown,
+  ChevronUp,
+  MessageCircle,
+  X,
+} from "lucide-react";
 import { useBooking } from "@/context/BookingContext";
 import {
+  buildWhatsAppUrl,
   calculateCapacityStatus,
   calculateEstimatedTotal,
   calculateNights,
   formatCurrencyINR,
   formatDisplayDate,
+  getSelectedRoomLineItems,
 } from "@/lib/booking-utils";
+import { siteConfig } from "@/data/site-config";
 import { PriceBreakdown } from "@/components/booking/PriceBreakdown";
 
 export function BookingSummary() {
-  const { state } = useBooking();
+  const { state, setRoomQuantity } = useBooking();
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const nights = calculateNights(state.checkIn, state.checkOut);
@@ -23,6 +34,14 @@ export function BookingSummary() {
     state.children
   );
   const estimatedTotal = calculateEstimatedTotal(state.selectedRooms, nights);
+  const lineItems = getSelectedRoomLineItems(
+    state.selectedRooms,
+    Math.max(1, nights)
+  );
+
+  const quickHelpUrl = buildWhatsAppUrl(
+    `Hello ${siteConfig.brandName}! I have a quick question while planning my Munnar stay.`
+  );
 
   return (
     <aside aria-label="Booking Summary" className="lg:sticky lg:top-24">
@@ -32,11 +51,11 @@ export function BookingSummary() {
           type="button"
           onClick={() => setMobileExpanded((prev) => !prev)}
           aria-expanded={mobileExpanded}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
+          className="flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
         >
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-botanical">
-              Stay Summary
+              Stay Summary (Tap to {mobileExpanded ? "hide" : "view"})
             </p>
             <p className="mt-0.5 text-sm font-semibold text-forest">
               {nights > 0 ? `${nights} nights` : "Dates pending"} ·{" "}
@@ -44,7 +63,7 @@ export function BookingSummary() {
               {capacity.totalSelectedRooms === 1 ? "room" : "rooms"} ·{" "}
               {capacity.totalSelectedRooms > 0
                 ? formatCurrencyINR(estimatedTotal)
-                : "Select rooms"}
+                : "No room selected"}
             </p>
           </div>
           {mobileExpanded ? (
@@ -65,6 +84,23 @@ export function BookingSummary() {
               selectedRoomsCount={capacity.totalSelectedRooms}
               totalCapacity={capacity.totalCapacity}
             />
+            {lineItems.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {lineItems.map((item) => (
+                  <button
+                    key={item.room.id}
+                    type="button"
+                    onClick={() => setRoomQuantity(item.room.id, 0)}
+                    className="inline-flex items-center gap-1.5 border border-forest/20 bg-ivory px-2.5 py-1 text-[11px] font-medium text-forest cursor-pointer"
+                  >
+                    <span>
+                      Remove {item.room.name} ({item.quantity})
+                    </span>
+                    <X className="h-3 w-3" />
+                  </button>
+                ))}
+              </div>
+            )}
             <PriceBreakdown
               selectedRooms={state.selectedRooms}
               nights={nights}
@@ -95,11 +131,41 @@ export function BookingSummary() {
           totalCapacity={capacity.totalCapacity}
         />
 
+        {lineItems.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {lineItems.map((item) => (
+              <button
+                key={item.room.id}
+                type="button"
+                onClick={() => setRoomQuantity(item.room.id, 0)}
+                className="inline-flex items-center gap-1.5 border border-forest/15 bg-ivory/80 px-2.5 py-1 text-[11px] font-medium text-forest hover:border-forest cursor-pointer"
+              >
+                <span>
+                  {item.room.name} × {item.quantity}
+                </span>
+                <X className="h-3 w-3 text-charcoal/60" />
+              </button>
+            ))}
+          </div>
+        )}
+
         <PriceBreakdown
           selectedRooms={state.selectedRooms}
           nights={nights}
           compact
         />
+
+        <div className="border-t border-forest/10 pt-4">
+          <a
+            href={quickHelpUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-botanical hover:text-forest transition-colors"
+          >
+            <MessageCircle className="h-4 w-4 text-gold" />
+            <span>Need help choosing? Ask on WhatsApp</span>
+          </a>
+        </div>
       </div>
     </aside>
   );
@@ -166,7 +232,7 @@ function SummaryDetails({
           <p className="text-charcoal/65">
             {selectedRoomsCount > 0
               ? `Combined room capacity: up to ${totalCapacity} guests`
-              : "Select preferred rooms in Step 2"}
+              : "Choose rooms in Step 2"}
           </p>
         </div>
       </div>

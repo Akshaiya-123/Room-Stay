@@ -14,7 +14,7 @@ export function Footer() {
   return (
     <footer
       id="contact"
-      className="bg-forest text-ivory border-t border-gold/20"
+      className="scroll-mt-24 bg-forest text-ivory border-t border-gold/20"
     >
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">

@@ -30,7 +30,7 @@ interface RoomDetailsProps {
 
 export function RoomDetails({ room }: RoomDetailsProps) {
   const router = useRouter();
-  const { state, selectRoomForBooking } = useBooking();
+  const { state, bookRoomDirectly } = useBooking();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState<number>(
     Math.max(1, state.selectedRooms[room.id] || 1)
@@ -44,8 +44,8 @@ export function RoomDetails({ room }: RoomDetailsProps) {
   };
 
   const handleSelectThisRoom = () => {
-    selectRoomForBooking(room.id, quantity);
-    router.push("/booking?step=2");
+    const nextStep = bookRoomDirectly(room.id, quantity);
+    router.push(`/booking?step=${nextStep}`);
   };
 
   return (
@@ -328,7 +328,7 @@ export function RoomDetails({ room }: RoomDetailsProps) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {otherRooms.map((other) => (
               <Link
                 key={other.id}

@@ -7,7 +7,7 @@ import { MapPin, ArrowRight } from "lucide-react";
 
 export function BrandIntroduction() {
   return (
-    <section id="about" className="py-20 sm:py-28 lg:py-32 bg-ivory">
+    <section id="about" className="scroll-mt-24 py-14 sm:py-20 bg-ivory">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Asymmetric Photographic Composition */}

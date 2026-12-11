@@ -8,15 +8,15 @@ export interface GuestDetails {
   specialRequests: string;
 }
 
-export type BookingStep = 1 | 2 | 3 | 4 | 5 | 6;
+export type BookingStep = 1 | 2 | 3 | 4;
 
 export interface BookingState {
   currentStep: BookingStep;
+  hasConfirmedDates: boolean;
   checkIn: string;
   checkOut: string;
   adults: number;
   children: number;
-  requestedRooms: number;
   selectedRooms: Record<string, number>;
   guestDetails: GuestDetails;
   hasReviewedEnquiry: boolean;
@@ -30,7 +30,6 @@ export interface StayValidationResult {
     checkOut?: string;
     adults?: string;
     children?: string;
-    requestedRooms?: string;
   };
 }
 
@@ -64,6 +63,16 @@ export function getLocalDateString(offsetDays = 0): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function addDaysToDateString(dateStr: string, days: number): string {
+  const parsed = parseLocalDate(dateStr);
+  if (!parsed) return getLocalDateString(days);
+  parsed.setDate(parsed.getDate() + days);
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
@@ -110,8 +119,7 @@ export function validateStayDetails(
   checkIn: string,
   checkOut: string,
   adults: number,
-  children: number,
-  requestedRooms: number
+  children: number
 ): StayValidationResult {
   const errors: StayValidationResult["errors"] = {};
   const todayStr = getLocalDateString(0);
@@ -126,9 +134,11 @@ export function validateStayDetails(
   }
 
   if (!end) {
-    errors.checkOut = "Please select a valid check-out date.";
+    errors.checkOut =
+      "Please select a check-out date later than your check-in date.";
   } else if (start && end.getTime() <= start.getTime()) {
-    errors.checkOut = "Check-out date must be after your check-in date.";
+    errors.checkOut =
+      "Please select a check-out date later than your check-in date.";
   }
 
   if (!Number.isInteger(adults) || adults < 1) {
@@ -137,10 +147,6 @@ export function validateStayDetails(
 
   if (!Number.isInteger(children) || children < 0) {
     errors.children = "Children count cannot be negative.";
-  }
-
-  if (!Number.isInteger(requestedRooms) || requestedRooms < 1) {
-    errors.requestedRooms = "Please select at least 1 room.";
   }
 
   const nights = calculateNights(checkIn, checkOut);
@@ -202,22 +208,17 @@ export function calculateCapacityStatus(
       totalCapacity: 0,
       totalGuests,
       isValid: false,
-      message: `Please select at least 1 preferred room to accommodate ${totalGuests} ${
-        totalGuests === 1 ? "guest" : "guests"
-      }.`,
+      message: "Please select at least one room to continue.",
     };
   }
 
   if (totalCapacity < totalGuests) {
-    const shortfall = totalGuests - totalCapacity;
     return {
       totalSelectedRooms,
       totalCapacity,
       totalGuests,
       isValid: false,
-      message: `Your selected rooms accommodate up to ${totalCapacity} ${
-        totalCapacity === 1 ? "guest" : "guests"
-      }, which is ${shortfall} short for your group of ${totalGuests}. Please add another room or adjust your guest count.`,
+      message: `Your selected rooms cannot accommodate all guests (fits ${totalCapacity}, party has ${totalGuests}). Please add another room or change your selection.`,
     };
   }
 
@@ -247,15 +248,13 @@ export function validateGuestDetails(
   }
 
   const digitsOnly = trimmedMobile.replace(/[\s\-()+]/g, "");
-  if (!trimmedMobile) {
-    errors.mobile = "Please enter your mobile number.";
-  } else if (!/^\d{10,15}$/.test(digitsOnly)) {
+  if (!trimmedMobile || !/^\d{10,15}$/.test(digitsOnly)) {
     errors.mobile =
-      "Please enter a valid 10 to 15 digit mobile number (e.g. +91 98765 43210).";
+      "Please enter a valid mobile number (e.g. +91 98765 43210).";
   }
 
   if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-    errors.email = "Please enter a valid email address or leave it blank.";
+    errors.email = "Please check your email address.";
   }
 
   return {

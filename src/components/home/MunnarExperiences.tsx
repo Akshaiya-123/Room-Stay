@@ -9,7 +9,7 @@ export function MunnarExperiences() {
   return (
     <section
       id="munnar-guide"
-      className="py-20 sm:py-28 bg-forest text-ivory overflow-hidden"
+      className="scroll-mt-24 py-20 sm:py-28 bg-forest text-ivory overflow-hidden"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between border-b border-ivory/15 pb-10">

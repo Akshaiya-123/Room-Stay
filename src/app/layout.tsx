@@ -3,6 +3,7 @@ import { Playfair_Display, Manrope } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/data/site-config";
 import { BookingProvider } from "@/context/BookingContext";
+import { ToastProvider } from "@/context/ToastContext";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -104,11 +105,13 @@ export default function RootLayout({
           }}
         />
         <MotionProvider>
-          <BookingProvider>
-            <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </BookingProvider>
+          <ToastProvider>
+            <BookingProvider>
+              <Navbar />
+              <main className="flex-1">{children}</main>
+              <Footer />
+            </BookingProvider>
+          </ToastProvider>
         </MotionProvider>
       </body>
     </html>

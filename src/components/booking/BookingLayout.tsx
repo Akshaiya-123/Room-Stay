@@ -16,9 +16,7 @@ import { BookingProgress } from "@/components/booking/BookingProgress";
 import { BookingSummary } from "@/components/booking/BookingSummary";
 import { StayDetailsStep } from "@/components/booking/StayDetailsStep";
 import { RoomSelectionStep } from "@/components/booking/RoomSelectionStep";
-import { BookingReviewStep } from "@/components/booking/BookingReviewStep";
-import { GuestDetailsStep } from "@/components/booking/GuestDetailsStep";
-import { FinalConfirmationStep } from "@/components/booking/FinalConfirmationStep";
+import { DetailsAndReviewStep } from "@/components/booking/DetailsAndReviewStep";
 import { WhatsAppSubmission } from "@/components/booking/WhatsAppSubmission";
 
 export function BookingLayout() {
@@ -30,8 +28,7 @@ export function BookingLayout() {
     state.checkIn,
     state.checkOut,
     state.adults,
-    state.children,
-    state.requestedRooms
+    state.children
   );
   const capacityStatus = calculateCapacityStatus(
     state.selectedRooms,
@@ -46,22 +43,22 @@ export function BookingLayout() {
     maxReachableStep = 2;
     if (capacityStatus.isValid) {
       maxReachableStep = 3;
-      maxReachableStep = 4;
-      if (guestValidation.valid) {
-        maxReachableStep = 5;
-        if (state.hasReviewedEnquiry && state.currentStep === 6) {
-          maxReachableStep = 6;
-        }
+      if (
+        guestValidation.valid &&
+        state.hasReviewedEnquiry &&
+        state.currentStep === 4
+      ) {
+        maxReachableStep = 4;
       }
     }
   }
 
-  // Sync optional ?step= query parameter on initial arrival
+  // Sync optional ?step= query parameter on arrival
   useEffect(() => {
     if (!isHydrated || appliedQueryRef.current) return;
     appliedQueryRef.current = true;
     const stepParam = Number(searchParams.get("step"));
-    if (stepParam >= 1 && stepParam <= 5) {
+    if (stepParam >= 1 && stepParam <= 3) {
       const requested = stepParam as BookingStep;
       if (requested <= maxReachableStep) {
         setCurrentStep(requested);
@@ -81,7 +78,6 @@ export function BookingLayout() {
   return (
     <div className="bg-ivory min-h-screen pt-24 pb-20 sm:pt-28 sm:pb-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10 space-y-8">
-        {/* Top Context Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-forest/15 pb-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-botanical">
@@ -101,7 +97,7 @@ export function BookingLayout() {
           </Link>
         </div>
 
-        {/* 6-Step Progress Bar */}
+        {/* 4-Step Progress Bar */}
         <BookingProgress
           currentStep={state.currentStep}
           maxReachableStep={maxReachableStep}
@@ -124,7 +120,7 @@ export function BookingLayout() {
                 transition={{ duration: 0.25, ease: "easeOut" }}
               >
                 {state.currentStep === 1 && (
-                  <StayDetailsStep onNext={() => goToStep(2)} />
+                  <StayDetailsStep onContinue={(target) => goToStep(target)} />
                 )}
                 {state.currentStep === 2 && (
                   <RoomSelectionStep
@@ -133,27 +129,14 @@ export function BookingLayout() {
                   />
                 )}
                 {state.currentStep === 3 && (
-                  <BookingReviewStep
+                  <DetailsAndReviewStep
                     onBack={() => goToStep(2)}
-                    onNext={() => goToStep(4)}
                     onEditStep={goToStep}
+                    onProceedToWhatsApp={() => goToStep(4)}
                   />
                 )}
                 {state.currentStep === 4 && (
-                  <GuestDetailsStep
-                    onBack={() => goToStep(3)}
-                    onNext={() => goToStep(5)}
-                  />
-                )}
-                {state.currentStep === 5 && (
-                  <FinalConfirmationStep
-                    onBack={() => goToStep(4)}
-                    onEditStep={goToStep}
-                    onProceedToWhatsApp={() => goToStep(6)}
-                  />
-                )}
-                {state.currentStep === 6 && (
-                  <WhatsAppSubmission onBack={() => goToStep(5)} />
+                  <WhatsAppSubmission onBack={() => goToStep(3)} />
                 )}
               </motion.div>
             </AnimatePresence>
